@@ -75,9 +75,9 @@ while (!gameOver && !win)
     Console.WriteLine();
 
     //// Отрисовка карты
-    for (int y = 0; y < 10; y++)
+    for (int y = 0; y < MapHeight; y++)
     {
-        for (int x = 0; x < 12; x++)
+        for (int x = 0; x < MapWidth; x++)
         {
             if (x == posX && y == posY)
                 Console.Write("H");
