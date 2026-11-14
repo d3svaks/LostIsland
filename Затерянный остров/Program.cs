@@ -127,7 +127,10 @@ while (!gameOver && !win)
     //// Проверка движения
     if (newX != posX || newY != posY)
     {
-        if (map[newY, newX] != '#' && map[newY, newX] != '~')
+        if (newX >= 0 && newX < MapWidth &&
+    newY >= 0 && newY < MapHeight &&
+    map[newY, newX] != '#' &&
+    map[newY, newX] != '~')
         {
             posX = newX;
             posY = newY;
@@ -152,7 +155,7 @@ while (!gameOver && !win)
     }
 
     //// Кушаем
-    else if (key.Key == ConsoleKey.E)
+    if (key.Key == ConsoleKey.E)
     {
         if (food > 0)
         {
@@ -171,7 +174,7 @@ while (!gameOver && !win)
     }
 
     //// Стройка костра
-    else if (key.Key == ConsoleKey.B)
+    if (key.Key == ConsoleKey.B)
     {
         if (map[posY, posX] == 'C' &&
     wood >= RequiredWood &&
