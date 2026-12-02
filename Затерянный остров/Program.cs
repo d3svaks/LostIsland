@@ -1,16 +1,12 @@
 ﻿//// H- ЭТО ИГРОК. T- ЭТО ДЕРЕВО / TREE  R- камень rock  F- FOOD/ еда. С-это костерок / кемп. ~ вода проще запомнить как волна 
 
-
-
-
-
 using System;
 using System.Text;
 
 //// Констант
 const int MaxHealth = 100;
 const int MaxHunger = 100;
-const int HungerLossPerTurn = 5; 
+const int HungerLossPerTurn = 5;
 const int HungerRestoreFromFood = 30;
 const int HealthLossFromHunger = 15;
 
@@ -33,6 +29,7 @@ int posX = 1, posY = 1;
 
 bool win = false;
 bool gameOver = false;
+bool exitGame = false; // переменная для выхода
 
 //// Карта острова
 string[] mapText =
@@ -57,12 +54,10 @@ for (int y = 0; y < MapHeight; y++)
     {
         map[y, x] = mapText[y][x];
     }
-
-
 }
 
 //// Игровой цикл
-while (!gameOver && !win)
+while (!gameOver && !win && !exitGame)
 {
     Console.Clear();
 
@@ -99,106 +94,134 @@ while (!gameOver && !win)
 
     Console.WriteLine();
     Console.WriteLine("----- УПРАВЛЕНИЕ -----");
-    Console.WriteLine("W - Вверх");
-    Console.WriteLine("A - Влево");
-    Console.WriteLine("S - Вниз");
-    Console.WriteLine("D - Вправо");
-    Console.WriteLine("E - Поесть");
-    Console.WriteLine("B - Построить костёр");
-    Console.WriteLine("ESC - Выйти из игры");
+    Console.WriteLine("W - Вверх | A - Влево | S - Вниз | D - Вправо");
+    Console.WriteLine("E - Поесть | B - Построить костёр | Q - Выйти из игры");
 
     Console.WriteLine();
     Console.Write("Ваше действие: ");
 
     var key = Console.ReadKey(true);
 
-    if (key.Key == ConsoleKey.Escape)
-        break;
-
-    int newX = posX;
-    int newY = posY;
-   
-    //// Передвижение
-    if (key.Key == ConsoleKey.W) newY--;
-    else if (key.Key == ConsoleKey.S) newY++;
-    else if (key.Key == ConsoleKey.A) newX--;
-    else if (key.Key == ConsoleKey.D) newX++;
-
-    //// Проверка движения
-    if (newX != posX || newY != posY)
+    //// Обработка команд через switch
+    switch (key.Key)
     {
-        if (newX >= 0 && newX < MapWidth &&
-    newY >= 0 && newY < MapHeight &&
-    map[newY, newX] != '#' &&
-    map[newY, newX] != '~')
-        {
-            posX = newX;
-            posY = newY;
+        case ConsoleKey.Q:
+            exitGame = true;
+            break;
 
-            //// собираем ресурсы
-            if (map[posY, posX] == 'T')
+        case ConsoleKey.W:
+        case ConsoleKey.A:
+        case ConsoleKey.S:
+        case ConsoleKey.D:
+            int newX = posX;
+            int newY = posY;
+
+            //// Передвижение
+            if (key.Key == ConsoleKey.W) newY--;
+            else if (key.Key == ConsoleKey.S) newY++;
+            else if (key.Key == ConsoleKey.A) newX--;
+            else if (key.Key == ConsoleKey.D) newX++;
+
+            //// Проверка движения
+            if (newX >= 0 && newX < MapWidth && newY >= 0 && newY < MapHeight)
             {
-                wood++;
-                map[posY, posX] = '.';
+                if (map[newY, newX] != '#' && map[newY, newX] != '~')
+                {
+                    posX = newX;
+                    posY = newY;
+
+                    //// собираем ресурсы
+                    if (map[posY, posX] == 'T')
+                    {
+                        wood++;
+                        map[posY, posX] = '.';
+                        Console.WriteLine("Вы срубили дерево!");
+                    }
+                    else if (map[posY, posX] == 'R')
+                    {
+                        stones++;
+                        map[posY, posX] = '.';
+                        Console.WriteLine("Вы нашли камень!");
+                    }
+                    else if (map[posY, posX] == 'F')
+                    {
+                        food++;
+                        map[posY, posX] = '.';
+                        Console.WriteLine("Вы подобрали еду!");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("Туда нельзя пройти! Там препятствие.");
+                    Console.ReadKey();
+                }
             }
-            else if (map[posY, posX] == 'R')
+            else
             {
-                stones++;
-                map[posY, posX] = '.';
+                //// Проверка выхода за границу карты
+                Console.WriteLine("Выход за границы карты запрещен!");
+                Console.ReadKey();
             }
-            else if (map[posY, posX] == 'F')
+            break;
+
+        case ConsoleKey.E:
+            //// Кушаем
+            if (food > 0)
             {
-                food++;
-                map[posY, posX] = '.';
+                food--;
+                hunger += HungerRestoreFromFood;
+
+                if (hunger > MaxHunger)
+                    hunger = MaxHunger;
+
+                Console.WriteLine("Вы поели!");
             }
-        }
+            else
+            {
+                Console.WriteLine("У вас нет еды!");
+            }
+            Console.ReadKey();
+            break;
+
+        case ConsoleKey.B:
+            //// Стройка костра
+            if (map[posY, posX] == 'C' && wood >= RequiredWood && stones >= RequiredStones)
+                win = true;
+            else
+            {
+                Console.WriteLine("Недостаточно ресурсов или вы не у костра!");
+                Console.ReadKey();
+            }
+            break;
+
+        //// Обработка неверной команды
+        default:
+            Console.WriteLine("Неизвестная команда! Используйте W, A, S, D, E, B или Q.");
+            Console.ReadKey();
+            break;
     }
-
-    //// Кушаем
-    if (key.Key == ConsoleKey.E)
-    {
-        if (food > 0)
-        {
-            food--;
-            hunger += HungerRestoreFromFood;
-
-            if (hunger > MaxHunger)
-                hunger = MaxHunger;
-
-            Console.WriteLine("Вы поели!");
-        }
-        else
-        {
-            Console.WriteLine("У вас нет еды!");
-        }
-    }
-
-    //// Стройка костра
-    if (key.Key == ConsoleKey.B)
-    {
-        if (map[posY, posX] == 'C' &&
-    wood >= RequiredWood &&
-    stones >= RequiredStones)
-            win = true;
-        else
-            Console.WriteLine("Недостаточно ресурсов или вы не у костра!");
-    }
-
-
 
     //// Уменьшаем голод
-    hunger -= HungerLossPerTurn;
+    if (!exitGame)
+    {
+        hunger -= HungerLossPerTurn;
 
-    if (hunger < 0)
-        hunger = 0;
+        if (hunger < 0)
+            hunger = 0;
 
-    //// Потеря здоровья от голода
-    if (hunger == 0)
-        health -= HealthLossFromHunger;
+        //// Потеря здоровья от голода
+        if (hunger == 0)
+        {
+            health -= HealthLossFromHunger;
 
-    //// Проверка смерти игрока
-    if (health <= 0)
-        gameOver = true;
+            if (health < 0)
+                health = 0;
+        }
+
+        //// Проверка смерти игрока
+        if (health <= 0)
+            gameOver = true;
+    }
 }
 
 //// Конец игры
@@ -206,7 +229,7 @@ Console.Clear();
 
 if (win)
 {
-    Console.WriteLine("ПОБЕДА!");
+    Console.WriteLine("ПОБЕДА!"); 
     Console.WriteLine("Вы построили сигнальный костёр!");
     Console.WriteLine("Спасатели скоро вас найдут!");
 }
@@ -215,12 +238,13 @@ else if (gameOver)
     Console.WriteLine("ПОРАЖЕНИЕ!");
     Console.WriteLine("Вы не смогли выжить на острове...");
 }
-else
+else if (exitGame)
 {
     Console.WriteLine("Вы покинули игру.");
 }
 
+// Выводим итоговый счёт
+Console.WriteLine($"Ваш итоговый счёт: Дерево - {wood}, Камни - {stones}, Еда - {food}, Здоровье - {health}");
 Console.WriteLine();
 Console.WriteLine("Нажмите любую клавишу для выхода...");
 Console.ReadKey();
-
